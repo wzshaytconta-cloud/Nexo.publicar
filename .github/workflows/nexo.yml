@@ -1,0 +1,26 @@
+name: nexo
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+concurrency: nexo
+env:
+  SUPABASE_URL: https://wstyzppgdihbvzvqiqtx.supabase.co
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  SPEKO_API_KEY: ${{ secrets.SPEKO_API_KEY }}
+jobs:
+  videos:
+    runs-on: ubuntu-latest
+    steps:
+      - id: fila
+        run: |
+          K="$SUPABASE_SERVICE_ROLE_KEY"
+          R=$(curl -s "$SUPABASE_URL/rest/v1/nexo_video_jobs?status=eq.pending&select=id" -H "apikey: $K" -H "Authorization: Bearer $K")
+          [ "$R" = "[]" ] || echo "tem=1" >> "$GITHUB_OUTPUT"
+      - if: steps.fila.outputs.tem
+        uses: actions/checkout@v4
+      - if: steps.fila.outputs.tem
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install pillow==11.0.0 requests==2.32.3
+          python3 worker.py
